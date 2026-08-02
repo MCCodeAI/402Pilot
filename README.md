@@ -224,6 +224,5 @@ that the scripts regenerate.
 
 ## License
 
-Research and educational use is permitted. For commercial licensing or written
-authorization, please contact the author at <yligt@connect.hkust-gz.edu.cn>.
-See [LICENSE](LICENSE).
+Research and educational use is permitted. For commercial licensing, please
+contact the author at <yligt@connect.hkust-gz.edu.cn>. See [LICENSE](LICENSE).
