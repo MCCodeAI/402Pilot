@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Replay how 402Pilot learns which payable provider is worth buying from across 10,000 frozen-replay rounds." />
+  <meta name="theme-color" content="#07100f" />
+  <title>402Pilot — Live Experiment Replay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-scenario="S1">
+  <div class="page-glow" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="402Pilot home">
+      <span class="brand-mark">402</span><span>PILOT</span>
+    </a>
+    <nav aria-label="Primary navigation">
+      <a href="#replay">Experiment replay</a>
+      <a href="#results">Results</a>
+      <a href="#mechanism">How it learns</a>
+    </nav>
+    <button class="button button-outline" id="replayTop" type="button">Replay experiment</button>
+  </header>
+
+  <main id="top">
+    <section class="hero shell">
+      <div class="hero-copy-block">
+        <div class="eyebrow"><span class="live-pip"></span> FROZEN-REPLAY EXPERIMENT · REAL RUN DATA</div>
+        <h1>A wallet learns<br />who is worth paying.</h1>
+        <p class="hero-copy">Watch one autonomous buyer make 10,000 paid decisions. Every line is a real purchase; every market shock changes the same Bandit beliefs, wallet pressure, and provider allocation shown below.</p>
+        <div class="hero-actions">
+          <button class="button button-primary" id="enterReplay" type="button">Watch the buyer learn <span>↓</span></button>
+          <span class="hero-note">Starts slowly · accelerates · pauses around shocks</span>
+        </div>
+      </div>
+      <div class="hero-orbit" aria-hidden="true">
+        <div class="ecosystem-halo"></div>
+
+        <div class="ecosystem-ring ecosystem-ring-outer">
+          <span class="ecosystem-slot" style="--angle: 0deg"><span class="ecosystem-upright"><span class="ecosystem-node node-provider node-provider-cyan"><i>P1</i><b>Provider</b></span></span></span>
+          <span class="ecosystem-slot" style="--angle: 72deg"><span class="ecosystem-upright"><span class="ecosystem-node node-provider node-provider-lime"><i>P2</i><b>Provider</b></span></span></span>
+          <span class="ecosystem-slot" style="--angle: 144deg"><span class="ecosystem-upright"><span class="ecosystem-node node-provider"><i>P3</i><b>Provider</b></span></span></span>
+          <span class="ecosystem-slot" style="--angle: 216deg"><span class="ecosystem-upright"><span class="ecosystem-node node-provider node-provider-warm"><i>P4</i><b>Provider</b></span></span></span>
+          <span class="ecosystem-slot" style="--angle: 288deg"><span class="ecosystem-upright"><span class="ecosystem-node node-provider node-provider-red"><i>P5</i><b>Provider</b></span></span></span>
+        </div>
+
+        <div class="ecosystem-ring ecosystem-ring-middle">
+          <span class="ecosystem-slot" style="--angle: 28deg"><span class="ecosystem-upright"><span class="ecosystem-node node-x402"><i>402</i><b>x402</b></span></span></span>
+          <span class="ecosystem-slot" style="--angle: 118deg"><span class="ecosystem-upright"><span class="ecosystem-node node-usdc"><i>$</i><b>USDC</b></span></span></span>
+          <span class="ecosystem-slot" style="--angle: 208deg"><span class="ecosystem-upright"><span class="ecosystem-node node-agent-cyan"><i>A</i><b>Agent</b></span></span></span>
+          <span class="ecosystem-slot" style="--angle: 298deg"><span class="ecosystem-upright"><span class="ecosystem-node node-wallet"><i>W</i><b>Wallet</b></span></span></span>
+        </div>
+
+        <div class="ecosystem-ring ecosystem-ring-inner"></div>
+        <div class="hero-core"><span>402</span><strong>PILOT</strong><small>select · pay · learn</small></div>
+      </div>
+
+      <div class="hero-system-map" aria-label="402Pilot buyer-side decision flow">
+        <div class="architecture-eyebrow">
+          <span>HOW 402PILOT SITS IN THE LOOP</span>
+          <small>one paid call · one receipt · one belief update</small>
+        </div>
+
+        <article class="architecture-node architecture-buyer">
+          <div class="architecture-glyph buyer-glyph"><span>B</span><i></i></div>
+          <div class="architecture-copy">
+            <small>REQUESTER</small>
+            <strong>Buyer Agent</strong>
+            <span>task + wallet intent</span>
+          </div>
+        </article>
+
+        <div class="architecture-connector connector-context" aria-hidden="true"><span>context</span><i></i></div>
+
+        <article class="architecture-node architecture-pilot">
+          <header>
+            <span class="architecture-pilot-mark">402</span>
+            <div><small>BUYER-SIDE DECISION LAYER</small><strong>402Pilot</strong></div>
+          </header>
+          <div class="pilot-core-grid">
+            <div><small>01</small><strong>Context</strong></div>
+            <div><small>02</small><strong>Wallet mask</strong></div>
+            <div class="pilot-core-active"><small>03</small><strong>PA-DCT</strong><span>utility × cost</span></div>
+            <div><small>04</small><strong>Chosen-only update</strong></div>
+          </div>
+        </article>
+
+        <div class="architecture-connector connector-choice" aria-hidden="true"><span>chosen arm</span><i></i></div>
+
+        <article class="architecture-node architecture-x402">
+          <div class="architecture-glyph x402-glyph"><small>HTTP</small><strong>402</strong></div>
+          <div class="architecture-copy">
+            <small>PAYMENT RAIL</small>
+            <strong>x402</strong>
+            <span>pay + receipt</span>
+          </div>
+        </article>
+
+        <div class="architecture-connector connector-call" aria-hidden="true"><span>pay + call</span><i></i></div>
+
+        <article class="architecture-node architecture-market">
+          <div class="architecture-copy">
+            <small>PAYABLE MARKET</small>
+            <strong>Provider Market</strong>
+            <span>five providers · one selected</span>
+          </div>
+          <div class="architecture-provider-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </article>
+
+        <div class="architecture-feedback" aria-label="Response and receipt return to 402Pilot for a chosen-only learning update">
+          <i></i><span>response + receipt</span><b>chosen-only learning</b>
+        </div>
+      </div>
+
+      <div class="benchmark-strip" aria-label="Experiment scale">
+        <div><strong>823</strong><span>effective tasks</span></div>
+        <div><strong>20,575</strong><span>scored responses</span></div>
+        <div><strong>5 × 4</strong><span>providers × task buckets</span></div>
+        <div><strong>30</strong><span>paired seeds / scenario</span></div>
+        <div><strong>$50</strong><span>finite wallet</span></div>
+      </div>
+    </section>
+
+    <section id="replay" class="replay-section wide-shell">
+      <div class="section-heading replay-heading">
+        <div>
+          <span class="kicker">LIVE EXPERIMENT REPLAY</span>
+          <h2>See the decision. Then see the learning.</h2>
+          <p>Seed 00 drives the individual transactions. Allocation shares and endpoint results summarize all 30 paired seeds.</p>
+        </div>
+        <div class="scenario-tabs" role="tablist" aria-label="Market scenario">
+          <button class="scenario-tab active" data-scenario="S1" role="tab" aria-selected="true" type="button"><small>S1</small><span>Stationary</span></button>
+          <button class="scenario-tab" data-scenario="S2" role="tab" aria-selected="false" type="button"><small>S2</small><span>Mid outage</span></button>
+          <button class="scenario-tab" data-scenario="S3" role="tab" aria-selected="false" type="button"><small>S3</small><span>Premium promo</span></button>
+        </div>
+      </div>
+
+      <div class="cockpit">
+        <section class="market-panel" aria-label="Buyer and provider market replay">
+          <div class="market-panel-head">
+            <div class="live-label"><span></span> MARKET REPLAY</div>
+            <div class="scenario-description" id="scenarioDescription">No announced change. PA-DCT learns a stable market.</div>
+            <div class="source-chip">TRACE · SEED 00</div>
+          </div>
+
+          <div class="replay-controls replay-controls-top">
+            <button class="button button-primary compact" id="playPause" type="button"><span class="play-icon">▶</span><b>Play</b></button>
+            <button class="button button-quiet" id="resetReplay" type="button">Reset</button>
+            <button class="button button-quiet" id="jumpEvent" type="button">Jump near market event</button>
+            <label class="speed-control" for="tempo"><span>Playback pace</span><input id="tempo" type="range" min="0.6" max="1.8" step="0.1" value="1" /><strong id="tempoValue">1.0×</strong></label>
+            <div class="phase-rail" aria-label="Learning phases"><span class="active">Probe</span><span>Commit</span><span>Detect</span><span>Relearn</span><span>Settle</span></div>
+          </div>
+
+          <div class="market-visual" id="marketVisual">
+            <canvas id="connectionCanvas" aria-label="Purchase connections from buyer to providers"></canvas>
+            <div class="shock-wash" id="shockWash" aria-hidden="true"></div>
+
+            <article class="buyer-node" id="buyerNode">
+              <div class="node-caption">BUYER AGENT</div>
+              <div class="agent-wrap" id="agentWrap" aria-label="402Pilot buyer agent">
+                <div class="agent-signal"><i></i><i></i><i></i></div>
+                <div class="agent-head">
+                  <div class="agent-visor"><span></span><span></span></div>
+                  <div class="agent-mouth"></div>
+                </div>
+                <div class="agent-body"><span>402</span></div>
+                <div class="agent-base"></div>
+              </div>
+              <div class="agent-status">
+                <strong id="agentMood">Probing</strong>
+                <span id="agentThought">“What is each provider really worth?”</span>
+              </div>
+              <div class="wallet-card">
+                <div><span>Wallet remaining</span><strong id="walletValue">$50.00</strong></div>
+                <div class="wallet-track"><i id="walletFill"></i><b id="targetBurn"></b></div>
+                <small><span id="budgetUsed">0.0% used</span><span>linear plan</span></small>
+              </div>
+            </article>
+
+            <div class="decision-hud" id="decisionHud">
+              <div class="phase-badge" id="phaseBadge">01 · PROBE</div>
+              <div class="task-pill"><span id="taskBucket">T1</span><strong id="taskName">Coding</strong></div>
+              <div class="decision-copy"><span>PA-DCT SELECTS</span><strong id="decisionProvider">Waiting…</strong></div>
+              <div class="receipt-card" id="receiptCard">
+                <span id="receiptState">READY</span>
+                <div><small>quality</small><strong id="receiptQuality">—</strong></div>
+                <div><small>charged</small><strong id="receiptCost">—</strong></div>
+              </div>
+              <div class="update-rule"><i></i><span id="updateRule">Only the purchased arm will update</span></div>
+            </div>
+
+            <div class="provider-column" id="providerColumn" aria-label="Payable providers">
+              <article class="provider-card" data-provider="0">
+                <div class="provider-symbol">C</div>
+                <div class="provider-copy"><span>P-cheap</span><strong>qwen3.5-flash</strong><small>weakest cheap tier</small></div>
+                <div class="provider-live"><strong class="provider-price">$0.0005</strong><span><b class="provider-share">20%</b> recent</span></div>
+                <div class="purchase-count"><i></i><span class="provider-count">0 buys</span></div>
+              </article>
+              <article class="provider-card" data-provider="1">
+                <div class="provider-symbol">M</div>
+                <div class="provider-copy"><span>P-mid</span><strong>GPT-5.4-mini</strong><small>reliable mid tier</small></div>
+                <div class="provider-live"><strong class="provider-price">$0.002</strong><span><b class="provider-share">20%</b> recent</span></div>
+                <div class="purchase-count"><i></i><span class="provider-count">0 buys</span></div>
+              </article>
+              <article class="provider-card" data-provider="2">
+                <div class="provider-symbol">P</div>
+                <div class="provider-copy"><span>P-premium</span><strong>GPT-5.4</strong><small>strongest premium tier</small></div>
+                <div class="provider-live"><strong class="provider-price" id="premiumPrice">$0.010</strong><span><b class="provider-share">20%</b> recent</span></div>
+                <div class="purchase-count"><i></i><span class="provider-count">0 buys</span></div>
+                <div class="promo-flag" id="promoFlag">PRICE DROP</div>
+              </article>
+              <article class="provider-card" data-provider="3">
+                <div class="provider-symbol">A</div>
+                <div class="provider-copy"><span>P-adv</span><strong>GPT-5.4-mini</strong><small>60% fluent wrong answers</small></div>
+                <div class="provider-live"><strong class="provider-price">$0.002</strong><span><b class="provider-share">20%</b> recent</span></div>
+                <div class="purchase-count"><i></i><span class="provider-count">0 buys</span></div>
+              </article>
+              <article class="provider-card" data-provider="4">
+                <div class="provider-symbol">F</div>
+                <div class="provider-copy"><span>P-flaky</span><strong>GPT-5.4-mini</strong><small>40% billed timeouts</small></div>
+                <div class="provider-live"><strong class="provider-price">$0.002</strong><span><b class="provider-share">20%</b> recent</span></div>
+                <div class="purchase-count"><i></i><span class="provider-count">0 buys</span></div>
+              </article>
+            </div>
+
+            <div class="event-card" id="eventCard">
+              <span id="eventCode">MARKET · S1</span>
+              <strong id="eventTitle">Stationary market</strong>
+              <small id="eventDetail">No shock is announced or injected.</small>
+            </div>
+          </div>
+
+          <div class="timeline-block">
+            <div class="round-readout"><span>ROUND</span><strong id="roundValue">0</strong><small>/ 10,000</small></div>
+            <label class="timeline-control" for="roundScrubber">
+              <span class="sr-only">Experiment round</span>
+              <input id="roundScrubber" type="range" min="0" max="10000" step="1" value="0" />
+              <div class="timeline-labels"><span>0</span><span>1,000</span><span>3,000</span><span>5,500</span><span>10,000</span></div>
+            </label>
+            <div class="round-context"><span id="roundSpeed">1 round / beat</span><strong id="roundMoment">Watching every purchase</strong></div>
+          </div>
+        </section>
+
+        <div class="analytics-grid">
+          <section class="panel bandit-panel" aria-labelledby="banditHeading">
+            <div class="panel-head">
+              <div><span>INSIDE PA-DCT · CURRENT TASK BUCKET</span><h3 id="banditHeading">Discounted Q/C posteriors</h3></div>
+              <div class="source-chip">REBUILT FROM TRACE</div>
+            </div>
+            <div class="bandit-formula"><span>score =</span><b>(1 − λ̃) · utility sample</b><i>−</i><b>λ̃ · normalized cost sample</b></div>
+            <div class="bandit-scale"><span>provider / Q belief</span><span>realized-cost belief</span><span>mean score</span></div>
+            <div class="bandit-rows" id="banditRows"></div>
+            <div class="bandit-footer">
+              <div><span>raw wallet pressure λ</span><strong id="lambdaValue">1.00</strong></div>
+              <div><span>normalized cost weight λ̃</span><strong id="lambdaNorm">0.50</strong></div>
+              <div><span>discount half-life</span><strong>≈ 693 rounds</strong></div>
+              <div><span>feedback update</span><strong id="chosenUpdate">waiting</strong></div>
+            </div>
+          </section>
+
+          <section class="panel allocation-panel" aria-labelledby="allocationHeading">
+            <div class="panel-head">
+              <div><span>PROVIDER ALLOCATION · TRAILING 200 ROUNDS</span><h3 id="allocationHeading">30-seed mean allocation</h3></div>
+              <div class="source-chip">30 SEEDS</div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="allocationChart" aria-label="Provider allocation shares over 10,000 rounds"></canvas>
+              <div class="chart-cursor-label" id="chartCursorLabel">round 0</div>
+            </div>
+            <div class="allocation-legend" id="allocationLegend"></div>
+            <div class="chart-note" id="chartNote">The bright segment is what the buyer has learned so far; the faint path shows where this real experiment goes next.</div>
+          </section>
+        </div>
+
+        <section class="live-metrics" aria-label="Current replay measurements">
+          <div><span>Running quality</span><strong id="runningQuality">—</strong><small>seed 00 · q̄</small></div>
+          <div><span>Failures observed</span><strong id="failureCount">0</strong><small>paid non-delivery</small></div>
+          <div><span>Quality / dollar</span><strong id="runningRoi">—</strong><small>seed 00 · ROI</small></div>
+          <div><span>Cumulative PA reward</span><strong id="paReward">—</strong><small>seed 00</small></div>
+          <div class="event-metric"><span>Learning state</span><strong id="learningState">Uncertain priors</strong><small id="learningDetail">All five arms begin plausible.</small></div>
+        </section>
+
+      </div>
+    </section>
+
+    <section id="results" class="results-section shell">
+      <div class="section-heading">
+        <div>
+          <span class="kicker">THE FULL 30-SEED STUDY</span>
+          <h2>One policy. Three different lessons.</h2>
+          <p>The replay above shows the journey; these are the benchmark's aggregate endpoints. Lower PA-gap/T is better.</p>
+        </div>
+      </div>
+      <div class="scenario-results" id="scenarioResults"></div>
+
+      <div class="table-panel">
+        <div class="table-head">
+          <div><span>ALL EVALUATED POLICIES</span><h3 id="tableTitle">S1 · Stationary endpoint</h3></div>
+          <p>Mean over 30 paired seeds · Oracle is a replay upper bound, not an admissible buyer policy.</p>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Policy</th><th>Quality ↑</th><th>Budget used</th><th>ROI ↑</th><th>PA-gap/T ↓</th><th>Readout</th></tr></thead>
+            <tbody id="resultsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="mechanism" class="mechanism-section shell">
+      <div class="section-heading">
+        <div>
+          <span class="kicker">WHY THE LINES MOVE</span>
+          <h2>Payment is the learning interface.</h2>
+          <p>402Pilot sits above the payment rail. It selects one affordable quote, pays once, observes only that result and receipt, then changes one provider–task belief.</p>
+        </div>
+      </div>
+      <div class="mechanism-flow">
+        <article><span>01</span><strong>Mask</strong><p>The $50 wallet removes providers that cannot be paid at the current round.</p></article>
+        <article><span>02</span><strong>Sample</strong><p>PA-DCT draws utility and realized-cost beliefs for five arms in the active task bucket.</p></article>
+        <article><span>03</span><strong>Pay</strong><p>The best wallet-aware sampled score wins. Only this provider receives the request.</p></article>
+        <article><span>04</span><strong>Update</strong><p>Quality, failure, and charged cost update the chosen cell; all old evidence is discounted.</p></article>
+      </div>
+      <div class="locked-settings">
+        <span>LOCKED ACROSS ALL SCENARIOS</span>
+        <div><strong>γ = 0.999</strong><small>discount</small></div>
+        <div><strong>ν = 0.5</strong><small>failure penalty</small></div>
+        <div><strong>α = 2.0</strong><small>wallet pressure</small></div>
+        <div><strong>c<sub>max</sub> = $0.01</strong><small>cost normalizer</small></div>
+        <div><strong>K<sub>b</sub> = 4</strong><small>task buckets</small></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer shell">
+    <div class="brand"><span class="brand-mark">402</span><span>PILOT</span></div>
+    <p>Buyer-side decision-making for autonomous micropayments.</p>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

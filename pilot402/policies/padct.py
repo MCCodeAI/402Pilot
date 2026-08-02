@@ -55,7 +55,21 @@ Discount (every (arm, bucket) cell, every round, on both posteriors):
 The policy is updated with **utility** (q − ν·f) for the q-posterior
 (intrinsic provider quality, regardless of current λ_norm) and with the
 **raw observed cost** for the c-posterior (so learning is independent of
-the cost-normalization choice). (system_design §2.6.)
+the cost-normalization choice).
+
+## Paper correspondence
+
+Pointers below cite the AAAI-27 submission ("402Pilot: An x402 Decision
+Layer for Autonomous Agent Micropayments"); Eq. numbers follow the main
+paper, and the full loop is Algorithm 1 (Section 5).
+
+- wallet pressure λ_t schedule                 → Eq. (10), Section 4
+- λ_norm = λ_t/(1+λ_t)                         → Eq. (7), Section 3.2
+- per-round discount of sufficient statistics  → Eq. (11), Section 5.1
+- Normal–Normal Q-/C-posteriors                → Eq. (12), Section 5.1
+- Thompson draws (q̂, ĉ) per affordable arm     → Eq. (13), Section 5.2
+- cost clip + sampled PA-reward r_hat[a]       → Eq. (14), Section 5.2
+- chosen-cell posterior update                 → Eq. (15), Section 5.3
 
 ## Ablation flags
 
@@ -200,7 +214,8 @@ class PADCTPolicy:
         effective_gamma_q = self.gamma if self.enable_discount else 1.0
         effective_gamma_c = self.gamma_cost if self.enable_discount else 1.0
         effective_buckets = self.n_buckets if self.enable_contextual else 1
-        # Build q posteriors and c posteriors per (arm, bucket).
+        # Build q posteriors and c posteriors per (arm, bucket) — the
+        # Normal–Normal cells of paper Eq. (12) (Section 5.1).
         # Only arms listed in provider_costs get posteriors — unlisted arms
         # cause select()/update() to KeyError at lookup time, which is the
         # right behavior for catching wiring mistakes.
@@ -216,8 +231,9 @@ class PADCTPolicy:
                 )
                 for _ in range(effective_buckets)
             ]
-            # Cost prior mean is the spec price — initial belief that prices
-            # match the spec, but a few observations will dominate.
+            # Cost prior mean is the spec price c̄_a (paper Section 5.1) —
+            # initial belief that prices match the spec, but a few
+            # observations will dominate.
             # Cost uses its own (typically faster) discount.
             self._c_posteriors[arm] = [
                 GaussianPosterior(
@@ -243,6 +259,8 @@ class PADCTPolicy:
     def _discount_all(self) -> None:
         """Apply per-round discount to every (arm, bucket) posterior — both q and c.
 
+        Implements the selection-time aging step of paper Eq. (11)
+        (Section 5.1): round-based, so unselected arms' cells age too.
         The discount is a no-op when ``enable_discount=False`` (γ=1).
         Cost posterior is skipped entirely when ``enable_cost_posterior=False``
         (ablation: cost dimension is treated as static).
@@ -282,6 +300,8 @@ class PADCTPolicy:
     def _lambda_norm(self) -> float:
         """Read wallet's λ_t and convert to λ_norm.
 
+        λ_norm = λ_t/(1+λ_t) is paper Eq. (7) (Section 3.2); the wallet
+        computes λ_t with the exponential schedule of Eq. (10) (Section 4).
         Returns 0.0 (pure utility) when payment-aware ablation is off.
         """
         if not self.enable_payment_aware:
@@ -307,17 +327,18 @@ class PADCTPolicy:
             )
 
         # 1. Per-round discount (applies to all (arm, bucket) cells in both
-        #    q and c posteriors).
+        #    q and c posteriors). Paper Eq. (11); Algorithm 1.
         self._discount_all()
 
-        # 2. Determine bucket from context.
+        # 2. Determine bucket from context: k_t = k(x_t), paper Section 5.1.
         bucket = self._bucket_for(context)
 
-        # 3. Read budget pressure.
+        # 3. Read budget pressure λ_norm — paper Eq. (7).
         lambda_norm = self._lambda_norm()
 
         # 4. Score each affordable arm via PA-reward = (1-λ_n)·q̂ - λ_n·c̃̂,
         #    where both q̂ and c̃̂ are sampled (or posterior-mean) values.
+        #    Sampling is paper Eq. (13); the clipped score is Eq. (14).
         best_arm: ProviderId | None = None
         best_score = float("-inf")
         for arm in affordable_arms:
@@ -328,11 +349,13 @@ class PADCTPolicy:
                 )
             sampled_q = self._q_value_for_arm(arm, bucket)
             sampled_c_raw = self._c_value_for_arm(arm, bucket)
-            # Clip into the c̃ ∈ [0, 1] range. Gaussian sampling can produce
-            # values outside [0, max_provider_cost]; the clipping is a sample-
-            # space adjustment only — the underlying posterior still sees the
+            # Clip into the c̃ ∈ [0, 1] range — the clip() in paper Eq. (14).
+            # Gaussian sampling can produce values outside
+            # [0, max_provider_cost]; the clipping is a sample-space
+            # adjustment only — the underlying posterior still sees the
             # raw numerical observations from update().
             c_norm = max(0.0, min(sampled_c_raw / self.max_provider_cost, 1.0))
+            # Sampled payment-aware reward r_hat[a], paper Eq. (14).
             pa = (1.0 - lambda_norm) * sampled_q - lambda_norm * c_norm
             if pa > best_score:
                 best_score = pa
@@ -349,6 +372,11 @@ class PADCTPolicy:
         observed_cost: float,
     ) -> None:
         """Add observations to BOTH the (arm, bucket) q and c posteriors.
+
+        Implements paper Eq. (15) (Section 5.3): the realized utility
+        u_t = q_t − ν·f_t (Eq. (5)) and receipt cost c_t update only the
+        chosen (arm, bucket) cell; all other cells keep their discounted
+        values from Eq. (11).
 
         Args:
             context:        feature vector → bucket (via context_to_bucket).

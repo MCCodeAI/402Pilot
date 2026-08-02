@@ -1,107 +1,112 @@
 # 402Pilot
 
-402Pilot is a protocol-agnostic buyer-side decision layer for autonomous agent
-micropayments. It sits above x402-style payment execution and addresses
-agent-native payment decision-making: which paid provider an agent should call
-under a finite wallet, task context, uncertain service outcomes, and changing
-provider reliability or prices.
+An AI agent with a crypto wallet can pay for a web service per call — that is
+what x402-style payment protocols make possible. 402Pilot answers the question
+that comes next: **which service should the agent buy?**
 
-The core policy is **PA-DCT**: Payment-Aware Discounted Contextual Thompson
-Sampling. PA-DCT maintains two discount-tracked posteriors for each
-provider-task bucket: a Q-posterior over service utility and a C-posterior over
-realized cost. It then ranks affordable providers using task context, posterior
-sampling, and current wallet pressure.
+Picture five providers that can all do your task. One is cheap and weak, one is
+expensive and strong, one quietly returns bad answers, one times out but bills
+you anyway. The wallet holds 50 USDC, every payment is final, and the only way
+to learn how good a provider is, is to pay it. The market also moves: a provider
+can break, or cut its price, halfway through the run.
 
-## Why This Exists
+402Pilot is the decision layer that makes that call round after round and keeps
+learning from what it paid for. It sits above payment execution and does not
+depend on any particular payment protocol.
 
-x402-style protocols make payment execution programmable: a service can publish
-a payable endpoint, an agent can receive payment requirements, and a request can
-settle per call. Newer discovery and metadata flows can also expose services
-and prices as programmatic inputs. That still leaves a buyer-side question:
+## Live Dashboard
 
-> Given several payable services and a draining wallet, which one should the
-> agent buy now?
+Explore the full 10,000-round buyer replay, provider allocation, Bandit beliefs,
+wallet pressure, and market adaptation in the interactive
+[402Pilot Dashboard](https://mccodeai.github.io/402Pilot/).
 
-402Pilot treats that as an online learning problem. Each round reveals only the
-outcome of the provider that was actually paid for, and each payment is
-irreversible. The policy must therefore balance quality, cost, exploration, and
-adaptation to market changes without relying on a human to retune provider
-choices after each shock.
+The dashboard uses frozen run data and deploys directly from
+`402pilot-dashboard/` through GitHub Pages.
 
-## Method
+## How It Works
 
-At each round, 402Pilot receives a task context and a set of quoted providers.
-The wallet filters this set to affordable providers and exposes a
-wallet-pressure signal. PA-DCT samples provider utility and realized-cost
-beliefs for the current task bucket, scores each affordable arm, pays for the
-selected provider through the executor interface, and updates only from the
-chosen provider's receipt and service outcome.
+The policy is **PA-DCT** — Payment-Aware Discounted Contextual Thompson
+Sampling. For every provider it keeps two running beliefs:
 
-The payment-aware score is:
+* how good its answers are, tracked separately per task type
+* how much it actually charges
+
+Both beliefs fade old evidence over time. That is the "discounted" part, and it
+is why a provider that breaks or drops its price gets noticed instead of being
+judged forever on its history.
+
+Each round the policy drops the providers it cannot afford, draws one random
+sample from each remaining provider's two beliefs, and takes the best score:
 
 ```text
-utility   = q - nu * failure
-lambda_n  = lambda_t / (1 + lambda_t)
-score     = (1 - lambda_n) * utility_sample
-            - lambda_n * normalized_cost_sample
+score = (1 - lambda) * sampled_quality  -  lambda * sampled_cost
 ```
 
-`lambda_t` increases when the wallet burns faster than the target schedule, so
-the same learned provider quality can lead to different choices depending on
-remaining budget.
+`lambda` is wallet pressure, squashed into [0, 1). Burn the wallet faster than
+the budget allows and it rises, so the policy leans cheap; spend slowly and it
+falls, so the policy can afford quality. A billed timeout counts against quality
+as well as cost. Only the provider that was actually paid reports back — every
+other provider that round stays unknown.
 
-## Benchmark
+## The Benchmark
 
-402Pilot-Bench evaluates provider selection over frozen replay. It contains 823
-effective tasks across coding, multi-hop QA, closed-form web QA, and open-ended
-QA. Provider responses are pre-generated, scored, and replayed under paired
-seeds so that policy differences are not confounded by live API drift, repeated
-API cost, or sampling noise.
+Comparing policies against live LLM APIs is noisy and expensive: prices drift,
+models change, and every rerun costs money again. So the responses were
+generated once and are replayed: 823 tasks (coding, multi-hop QA, closed-form
+web QA, open-ended QA) x 5 providers x 5 response versions = 20,575 recorded
+answers, already scored. Every policy sees the same answers under the same
+seeds, so any difference between policies is the policy's own doing.
 
-The benchmark uses five provider pipelines:
+The five providers:
 
-| Provider | Price | Role |
+| Provider | Price | What it is |
 | --- | ---: | --- |
-| P-cheap | 0.0005 USDC | low-cost baseline |
-| P-mid | 0.002 USDC | reliable mid-tier baseline |
-| P-premium | 0.01 USDC | strongest but initially expensive provider |
-| P-adv | 0.002 USDC | same tier as P-mid, adversarially prompted |
-| P-flaky | 0.002 USDC | same tier as P-mid, with billed timeouts |
+| P-cheap | 0.0005 USDC | cheap and weak |
+| P-mid | 0.002 USDC | solid middle option |
+| P-premium | 0.01 USDC | best answers, 5x the mid price |
+| P-adv | 0.002 USDC | mid price, but adversarially prompted to answer badly |
+| P-flaky | 0.002 USDC | mid price, but times out about 40% of the time and bills anyway |
 
-The benchmark experiments use three market scenarios:
+The three markets:
 
-| Scenario | Event |
+| Scenario | What happens |
 | --- | --- |
-| S1 Stationary | no mid-run market change |
-| S2 Mid outage | P-mid has 30% forced failures during rounds 3,000-5,500 |
-| S3 Premium promo | P-premium drops from 0.01 to 0.002 USDC at round 1,000 |
+| S1 Stationary | nothing changes |
+| S2 Mid outage | P-mid starts failing 30% of the time between rounds 3,000 and 5,500 |
+| S3 Premium promo | P-premium cuts its price from 0.01 to 0.002 USDC at round 1,000 |
 
-Each main cell uses 30 paired seeds and 10,000 rounds with a 50 USDC wallet.
-Metrics include mean quality, budget use, ROI, and payment-aware gap to a replay
-True Oracle. The local x402 witness validates the quote-pay-receipt interface,
-but all paper measurements come from frozen replay.
+Each cell is 30 seeds x 10,000 rounds on a 50 USDC wallet. The reported numbers
+are mean answer quality, how much of the wallet was spent, ROI (quality per
+dollar), and the gap to a replay oracle that always picks the best affordable
+provider.
 
-## Results
+## What We Found
 
-PA-DCT is not designed to win one isolated metric in every static setting. Its
-goal is robust buyer behavior under changing market conditions. In the benchmark
-experiments, PA-DCT is the only non-oracle policy without a clear failure mode
-across the quality, ROI, and payment-aware-gap panel, with the best mean rank
-(2.89/8) and worst-case rank (4/8) over rank-comparable cells.
+No policy wins everything, and PA-DCT is not built to. In a market that never
+changes, always buying the mid-tier provider is hard to beat, and PA-DCT pays a
+small exploration cost to come second. The interesting part is what happens when
+the market moves:
 
-The main trade-off is explicit. In S1, PA-DCT pays an exploration cost and is not
-the stationary winner. In S2, it adapts away from the mid-tier outage, reaching
-mean quality 0.761 while spending 43% of the wallet. In S3, it captures the
-premium price promotion and achieves the best non-oracle payment-aware gap
-(0.121).
+* **S2** — P-mid starts failing, and PA-DCT shifts away from it, holding 0.761
+  mean quality on 43% of the wallet.
+* **S3** — P-premium goes on sale, and PA-DCT picks that up through its cost
+  belief: premium usage climbs from about 4% to about 60%, giving the smallest
+  gap to the oracle among non-oracle policies (0.121).
+
+Across all three markets PA-DCT is the only non-oracle policy without a clear
+failure mode on quality, ROI, and oracle gap together: mean rank 2.89 of 8, and
+never worse than 4 of 8. Fixed policies win their own scenario and lose badly
+elsewhere, and one learning comparator (SW-TS) has no budget pressure at all and
+exhausts the wallet under every seed in S1 and S2.
 
 ## Repository Layout
 
 ```text
 402Pilot/
-├── artifacts/results/       # compact result summaries for verification
+├── artifacts/results/       # aggregated reference values for verification
+├── 402pilot-dashboard/      # interactive GitHub Pages experiment replay
 ├── data/tasks/              # committed benchmark task subsets
-├── docs/                    # design notes and retained documents
+├── data/pregen/             # frozen provider responses and scores
 ├── experiments/             # locked experiment configuration
 ├── infrastructure/x402/     # local x402 quote-pay-receipt witness
 ├── pilot402/                # core Python package
@@ -109,10 +114,10 @@ premium price promotion and achieves the best non-oracle payment-aware gap
 └── tests/                   # unit and integration tests
 ```
 
-Local-only working directories such as `paper/`, `logs/`, `viz/`,
-`viz-explainer/`, and bulk `results/` outputs are intentionally ignored by Git.
-The frozen replay records under `data/pregen/` and compact result summaries
-under `artifacts/results/` are committed as reproducibility artifacts.
+Local working materials, logs, visualization drafts, and bulk `results/`
+outputs are intentionally ignored by Git. The frozen replay records under
+`data/pregen/` and the aggregated reference values under `artifacts/results/`
+are committed as reproducibility artifacts.
 
 ## Installation
 
@@ -136,32 +141,86 @@ for that setup.
 
 ## Running Experiments
 
-A quick smoke run can be launched with:
+All benchmark results come from replaying the committed frozen records in
+`data/pregen/`. Reproduction needs no API keys, no network access, and no
+Docker.
+
+Reproduce the main results table:
 
 ```bash
-python -m scripts.run_scenario_sweep \
-  --num-seeds 3 \
-  --num-rounds 200 \
-  --out-dir results/smoke \
-  --scenarios S1 S2 S3
+mkdir -p logs results
+python -m scripts.run_scenario_sweep     # S1 and S2
+python -m scripts.run_s3_promo           # S3
+python -m scripts.compute_main_table     # prints the table
 ```
 
-The locked main configuration is [experiments/main.yaml](experiments/main.yaml).
-Full benchmark-scale sweeps replay the committed frozen records under
-`data/pregen/`.
+The locked configuration is [experiments/main.yaml](experiments/main.yaml): 30
+seeds, 10,000 rounds, 50 USDC wallet. Runners load it by default, accept
+`--num-seeds` and `--num-rounds` for a quick smoke run, and are resumable —
+rerunning the same command skips cells that already completed.
+
+The remaining analyses read the same logs:
+
+| Entry point | Produces |
+| --- | --- |
+| `scripts.compute_significance` | paired-seed significance table |
+| `scripts.run_ablation_matrix`, `scripts.run_s3_promo_ablation`, `scripts.compute_ablation_metrics` | component ablations |
+| `scripts.run_hyperparam_sensitivity`, `scripts.compute_hyperparam_sensitivity` | hyperparameter sensitivity |
+| `scripts.compute_sweep_summaries` | comparator sensitivity sweeps |
+| `scripts.compute_baseline_diagnostics` | per-policy allocation traces |
+
+Each script's module docstring documents its arguments and output paths.
+Aggregated reference values are committed under `artifacts/results/` for
+checking a rerun against the published benchmark snapshot. Replay is
+deterministic: the same code, data, and seeds produce byte-identical logs on any
+machine.
+
+## x402 Integration Witness
+
+Optional, and separate from the benchmark. The witness demonstrates that the
+`PaymentExecutor` interface in `pilot402/core/interfaces.py` is satisfiable
+against a live HTTP 402 quote-pay-receipt round-trip. No reported number
+depends on it, and the benchmark loop never constructs the x402 executor.
+
+`infrastructure/x402/docker-compose.yml` brings up a local Anvil fork, an x402
+facilitator, and a FastAPI provider stand-in, all bound to localhost. Setup
+needs Docker and a mainnet RPC URL for the fork:
+
+```bash
+cp infrastructure/x402/.env.example infrastructure/x402/.env   # set MAINNET_FORK_RPC_URL
+./scripts/x402_witness.sh --rounds 3
+```
+
+See [infrastructure/x402/README.md](infrastructure/x402/README.md) for the
+stack description and the gated integration test.
+
+## Regenerating the Frozen Replay
+
+Not needed for reproduction — the records are committed under `data/pregen/`.
+Regenerating them requires LLM API keys in `.env` and issues 20,575 live
+provider calls plus judge calls:
+
+```bash
+python -m scripts.run_pregen experiments/main.yaml --dry-run   # print the call plan
+bash scripts/run_full.sh                                       # resumable
+python -m scripts.calibration_report                           # per-provider check
+```
 
 ## Data Availability
 
 The task subsets in `data/tasks/` and the frozen replay records in
-`data/pregen/` are committed. The benchmark contains 823 effective tasks and
-the pre-generated artifact is about 11 MB. It stores five response versions for
-each task-provider pair, for 20,575 provider-response records, plus the judge
-cache used for open-ended QA scoring. This lets readers rerun policy sweeps
-without making fresh LLM calls.
+`data/pregen/` are committed: 823 effective tasks, five response versions per
+task-provider pair for 20,575 provider-response records, plus the judge cache
+used for open-ended QA scoring. This lets readers rerun policy sweeps without
+making fresh LLM calls.
 
-Compact result summaries are committed under `artifacts/results/`. The full
-local `results/` tree is intentionally ignored because it contains per-round
-logs and intermediate run outputs.
+The benchmark subset combines material from HumanEval, HotpotQA, TriviaQA, and
+OpenAssistant OASST1. Source links, licenses, and redistribution notes are
+listed in [data/ATTRIBUTION.md](data/ATTRIBUTION.md).
+
+Aggregated reference values are committed under `artifacts/results/`. The full
+local `results/` tree is not, because it is several gigabytes of per-round logs
+that the scripts regenerate.
 
 ## License
 

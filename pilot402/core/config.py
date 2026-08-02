@@ -11,7 +11,7 @@ Two sources are merged into a single ``ExperimentConfig``:
 
 This module is the *only* place in the package that reads ``os.environ``.
 All other modules receive a parsed ``ExperimentConfig`` and never touch the
-environment directly. (See ``code_structure.md``: ``pilot402/core/config.py``.)
+environment directly.
 """
 
 from __future__ import annotations
@@ -94,7 +94,7 @@ class JudgeSettings(BaseSettings):
 
 
 class BudgetConfig(BaseModel):
-    """Budget manager parameters (system_design §2.2)."""
+    """Budget manager parameters."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
