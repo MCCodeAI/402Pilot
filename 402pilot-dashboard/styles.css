@@ -77,6 +77,22 @@ a { color: inherit; text-decoration: none; }
 .topbar nav { display: flex; gap: 34px; color: var(--muted); font-size: 16px; font-weight: 600; }
 .topbar nav a { transition: color .2s ease; }
 .topbar nav a:hover, .topbar nav a:focus-visible { color: var(--text); }
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+.github-link {
+  width: 46px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--muted);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgba(255,255,255,.02);
+  transition: color .2s ease, border-color .2s ease, background .2s ease, transform .2s ease;
+}
+.github-link svg { width: 23px; height: 23px; fill: currentColor; }
+.github-link:hover { color: var(--lime); border-color: rgba(200,255,77,.5); background: rgba(200,255,77,.06); transform: translateY(-1px); }
 
 .button {
   min-height: 46px;
@@ -90,7 +106,7 @@ a { color: inherit; text-decoration: none; }
   transition: transform .2s ease, border-color .2s ease, background .2s ease;
 }
 .button:hover { transform: translateY(-1px); }
-.button:focus-visible, .scenario-tab:focus-visible, input:focus-visible { outline: 3px solid rgba(200,255,77,.35); outline-offset: 3px; }
+.button:focus-visible, .github-link:focus-visible, .scenario-tab:focus-visible, input:focus-visible { outline: 3px solid rgba(200,255,77,.35); outline-offset: 3px; }
 .button-primary { color: #07100f; background: var(--lime); box-shadow: 0 14px 36px rgba(200,255,77,.13); }
 .button-outline { border-color: var(--line-strong); }
 .button-quiet { border-color: var(--line); color: var(--muted); }
@@ -510,7 +526,7 @@ tbody tr.highlight td:first-child { color: var(--lime); font-weight: 800; }
 
 @media (max-width: 680px) {
   .shell { width: min(100% - 28px, 1320px); }.wide-shell { width: min(100% - 16px, 1540px); }
-  .topbar { width: calc(100% - 28px); height: 70px; }.topbar .button { display: none; }
+  .topbar { width: calc(100% - 28px); height: 70px; }.topbar-actions { gap: 8px; }.topbar .button { display: none; }.github-link { width: 42px; height: 42px; }
   .hero { padding: 70px 0 34px; }.hero h1 { font-size: clamp(54px, 17vw, 82px); }.hero-copy { font-size: 18px; }
   .hero-actions { align-items: flex-start; flex-direction: column; }
   .benchmark-strip { grid-template-columns: repeat(2, 1fr); }.benchmark-strip > div { border-top: 1px solid var(--line); }.benchmark-strip > div:nth-child(odd) { border-left: 0; }.benchmark-strip > div:nth-child(even) { border-right: 0; }.benchmark-strip > div:first-child, .benchmark-strip > div:nth-child(2) { border-top: 0; }
