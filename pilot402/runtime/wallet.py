@@ -9,15 +9,22 @@ arm-selection reward.
 
     λ_t = λ_0 · exp(α · burn_dev_t)
     burn_dev_t = (actual_burn_rate_t − target_burn_rate) / target_burn_rate
+    actual_burn_rate_t = (spent_t / total_usdc) / t
 
 ``burn_dev_t`` is **signed**: negative when under-spending, zero when
 on the linear burn plan, positive when over-spending.
 
-where:
+Symbol correspondence with the paper's wallet-pressure schedule, which is
+written with B for the starting budget, B_t for the balance at round t, and
+T for the horizon:
 
-    actual_burn_rate_t = spent_t / (round_t × budget_per_round_target)
-    budget_per_round_target = total_budget × target_burn_rate / total_budget
-                            = target_burn_rate per round (fraction of total)
+    λ_t = λ_0 · exp[ α · ( ((B − B_t)/B) / (t/T) − 1 ) ]     for t > 0
+
+Here ``total_usdc`` is B, ``total_usdc − spent_t`` is B_t, ``_rounds`` is t,
+and ``target_burn_rate`` is 1/T. Substituting target_burn_rate = 1/T into
+burn_dev_t reproduces the bracketed term exactly. ``get_lambda`` additionally
+caps the exponent at ±50 to avoid float overflow on pathological streaks;
+that clamp is an implementation guard, not part of the schedule.
 
 Concretely, for ``main.yaml`` defaults (total_budget = $50, target_burn_rate
 = 0.0001, num_rounds = 10000), the wallet expects spend = $0.005 / round

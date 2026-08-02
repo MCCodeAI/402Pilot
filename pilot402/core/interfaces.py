@@ -32,7 +32,7 @@ EncoderState = dict[str, Any]
 
 @runtime_checkable
 class Policy(Protocol):
-    """Service-selector policy (system_design §2.3).
+    """Service-selector policy.
 
     Implementations: ``policies/fixed.py``, ``policies/rule.py``,
     ``policies/eg.py``, ``policies/ts.py``, ``policies/dts.py``,
@@ -60,7 +60,7 @@ class Policy(Protocol):
     ) -> None:
         """Incorporate the post-call utility AND observed cost into the policy.
 
-        Per system_design §2.6, the policy is updated with utility (not
+        The policy is updated with utility (not
         payment-aware reward) so that the quality dimension of the posterior
         tracks provider quality independent of decision-time budget pressure.
 
@@ -76,7 +76,7 @@ class Policy(Protocol):
 
 @runtime_checkable
 class Encoder(Protocol):
-    """Context encoder (system_design §2.1). Pure function: same inputs → same vector."""
+    """Context encoder. Pure function: same inputs → same vector."""
 
     @property
     def feature_dim(self) -> int:
@@ -88,7 +88,7 @@ class Encoder(Protocol):
 
 @runtime_checkable
 class BudgetManager(Protocol):
-    """Budget manager (system_design §2.2)."""
+    """Budget manager."""
 
     def get_lambda(self) -> float:
         """Current cost-penalty multiplier λ_t."""
@@ -112,7 +112,7 @@ class BudgetManager(Protocol):
 
 @runtime_checkable
 class Evaluator(Protocol):
-    """Quality evaluator (system_design §2.5).
+    """Quality evaluator.
 
     Two modes:
 
@@ -135,7 +135,7 @@ class Evaluator(Protocol):
 
 @runtime_checkable
 class PaymentExecutor(Protocol):
-    """x402 payment executor (system_design §2.4).
+    """x402 payment executor.
 
     The only place a real x402 transaction is initiated. Benchmark runs disable
     retries by default so each round corresponds to one paid attempt.
@@ -152,8 +152,8 @@ class PaymentExecutor(Protocol):
 class PregenStore(Protocol):
     """Read-only access to the pregen dataset (data/pregen/*.jsonl).
 
-    ``env/`` consumes this to serve replayed responses; it never imports
-    ``pilot402.pregen`` directly (code_structure.md, env/providers.py note).
+    The runtime consumes this to serve replayed responses; it never imports
+    ``pilot402.pregen`` directly.
     """
 
     def get(
@@ -174,7 +174,7 @@ class PregenStore(Protocol):
 
 @runtime_checkable
 class Recorder(Protocol):
-    """Per-round structured logger (system_design §3, code_structure runner/recorder.py)."""
+    """Per-round structured logger."""
 
     def write(self, record: LogRecord) -> None: ...
 

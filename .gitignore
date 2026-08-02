@@ -48,11 +48,10 @@ dist/
 .coverage
 htmlcov/
 
-# Slide decks, Word documents, and local PDF exports — kept local, not in git
+# Documents and local exports — kept local, not in git
 *.pptx
 *.docx
-docs/*.pdf
-!docs/technical_report.pdf
+/docs/
 
 # Local-only experiment outputs
 outputs/
@@ -61,10 +60,16 @@ logs/.ablation_metrics_cache.json
 # Local working materials not published to GitHub.
 logs/
 paper/
+paper acm/
 translations/
 viz/
 viz-explainer/
 scripts/export_viz_data.py
+/tmp/
+/web/
+/402pilot-dashboard.zip
+/deploy-pages.yml
+/artifacts/results/_dropped/
 
 # LaTeX build artifacts
 paper/*.aux

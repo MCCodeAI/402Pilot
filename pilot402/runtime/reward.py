@@ -3,6 +3,7 @@
 Reward formula:
 
     utility   = q − ν·f                                 ∈  [-ν, +1]
+    c̃         = clip(c / c_max, 0, 1)                   ∈  [0, 1]
     λ_norm    = λ_t / (1 + λ_t)                         ∈  (0, 1)
     PA_reward = (1 − λ_norm) · utility − λ_norm · c̃     ∈  [-1, +1]
 
@@ -53,9 +54,11 @@ Design choices:
    given to cost (vs. utility). Low λ → "I'm not over-spending, weigh
    utility heavily"; high λ → "I'm overspending, weigh cost heavily".
 
-Cost normalizer ``c̃_t = c_t / max_provider_cost`` puts cost on [0, 1]
-matching utility's range. The paper configuration uses P-premium's listed
-$0.01 price as the denominator.
+Cost normalizer ``c̃_t = clip(c_t / c_max, 0, 1)`` puts cost on [0, 1]
+matching utility's range. ``c_max`` is the ``max_provider_cost_usdc`` field
+below; the paper configuration uses P-premium's listed $0.01 price as the
+denominator. Charges are validated non-negative before use, so the
+implementation only needs the upper clip.
 """
 
 from __future__ import annotations

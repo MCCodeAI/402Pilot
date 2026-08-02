@@ -12,9 +12,8 @@ Metrics:
      bankrupt mid-run (e.g. the -P ablation in S1/S2) are correctly
      penalised. Suffix ${}^\\dagger$ marks ablations whose seeds
      bankrupt before T.
-  4. AdaptT = trailing-200 ROI shock-response time:
-     S2 reaches >= 95% of pre-outage ROI; S3 reaches >= 110% of
-     pre-promotion ROI (NA for S1).
+  4. AdaptT = first post-shock trailing-200 ROI window reaching
+     >= 95% of pre-shock ROI in S2 or >= 110% in S3, reported in rounds.
 
 Per-cell JSONL log paths:
   - results/scenario_sweep/{S1,S2}/padct/seed_NN.jsonl        (full S1, S2)
@@ -358,13 +357,13 @@ def _fmt_q_bar_T(row: dict, mark_bankrupt: bool = True) -> str:
     return f"{m:.3f}{suffix}"
 
 
-def _fmt_adapt(row: dict, scenario: str) -> str:
+def _fmt_shock_response(row: dict, scenario: str) -> str:
     if scenario == "S1":
         return "n/a"
     m = row.get("adapt_mean")
     if m is None:
         return "n.r." if row.get("n_seeds", 0) == 0 else "∞"
-    return f"{m:.0f}"
+    return f"{m:.0f} ({row['adapt_count']}/{row['adapt_total']})"
 
 
 def render_markdown(rows: list[dict]) -> str:
@@ -385,9 +384,9 @@ def render_markdown(rows: list[dict]) -> str:
         "†  marks ablations with any mid-run bankruptcy."
     )
     lines.append(
-        "- **AdaptT** = trailing-200 ROI shock-response time (rounds). "
-        "S2 ≥95% of pre-outage ROI; S3 ≥110% of pre-promotion ROI. "
-        "∞ if never reached."
+        "- **AdaptT** = first post-shock trailing-200 ROI window "
+        "reaching ≥95% of pre-shock ROI in S2 or ≥110% in S3; reported "
+        "in rounds with hits/30."
     )
     lines.append(
         "- **n.r.** means the (ablation, scenario) combination was not run "
@@ -414,12 +413,12 @@ def render_markdown(rows: list[dict]) -> str:
             lines.append(
                 f"| {ABLATION_LABELS[abl]} | {_fmt_pa_gap(row)} | "
                 f"{_fmt_roi(row)} | {_fmt_q_bar_T(row)} | "
-                f"{_fmt_adapt(row, scen)} |"
+                f"{_fmt_shock_response(row, scen)} |"
             )
         lines.append("")
 
-    # Compact cross-scenario AdaptT summary for the closing paragraph.
-    lines.append("## AdaptT cross-scenario summary (Full + D/C/C_post focus)")
+    # Compact cross-scenario shock-response summary.
+    lines.append("## AdaptT summary (Full + D/C/C_post focus)")
     lines.append("")
     lines.append(
         "| Scenario | Full | $-D$ | $-C$ | $-TS$ | $-C_{\\mathrm{post}}$ |"
@@ -429,7 +428,7 @@ def render_markdown(rows: list[dict]) -> str:
         cells = []
         for abl in ("full", "no_d", "no_c", "no_ts", "no_c_post"):
             row = by_scen_abl.get((scen, abl), {"n_seeds": 0})
-            cells.append(_fmt_adapt(row, scen))
+            cells.append(_fmt_shock_response(row, scen))
         lines.append(f"| {scen} | " + " | ".join(cells) + " |")
     lines.append("")
 
@@ -455,15 +454,11 @@ def main() -> int:
                 f"PA-gap/T={row['pa_gap_per_T_mean']:.3f}±{row['pa_gap_per_T_std']:.3f}"
                 if row.get("pa_gap_per_T_mean") is not None else "(no oracle)"
             )
-            adapt_str = (
-                f"AdaptT={row['adapt_mean']:.0f}"
-                if row.get("adapt_mean") is not None
-                else ("AdaptT=n/a" if scen == "S1" else "AdaptT=∞")
-            )
+            response_str = _fmt_shock_response(row, scen)
             print(
                 f"    n={row['n_seeds']:>2} | {pa_str} | "
                 f"q̄_T={row['q_bar_T_mean']:.3f} | "
-                f"ROI={row['roi_mean']:5.0f} | {adapt_str}"
+                f"ROI={row['roi_mean']:5.0f} | AdaptT={response_str}"
             )
 
     md = render_markdown(rows)

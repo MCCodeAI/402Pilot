@@ -1,7 +1,7 @@
 """LLM-as-judge backend for T3b (open-ended web-search).
 
 The judge is the only non-deterministic scorer in the pipeline. To stay
-within the determinism contract (system_design §2.5):
+within the determinism contract:
 
 * Every score is cached on disk by ``(prompt_hash, response_hash)`` in a
   single JSONL file. Subsequent lookups are byte-identical.

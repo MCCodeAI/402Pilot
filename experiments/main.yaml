@@ -56,8 +56,7 @@ budget:
   target_burn_rate: 0.0001
 
 reward:
-  # Constants across the benchmark to avoid the "you tuned the reward" objection
-  # (system_design §2.6).
+  # Constants across the benchmark to avoid the "you tuned the reward" objection.
   #
   # The latency term μ·l̃ was retired on 2026-05-02 — no provider in the
   # design specifies a latency profile, no scenario manipulates latency,

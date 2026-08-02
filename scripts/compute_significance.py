@@ -301,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
             cells.append(r["stars"] if r else "—")
         md.append(f"| {scen} | " + " | ".join(cells) + " |")
 
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(md) + "\n")
     print(f"[ok] wrote {OUT}")
     return 0

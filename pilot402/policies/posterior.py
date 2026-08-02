@@ -11,12 +11,18 @@ for a Normal-Normal model:
         μ_n         = σ_n² · (μ₀/σ₀² + S_eff/σ²)
 
 where ``n_eff`` and ``S_eff`` are the *discounted* effective sample size
-and weighted sum of observations:
+and weighted sum of observations. They move in two separate steps, matching
+the paper's two update equations:
 
-    n_eff_t = γ · n_eff_{t-1} + 1{arm pulled this round}
-    S_eff_t = γ · S_eff_{t-1} + utility · 1{arm pulled this round}
+    discount — every cell, once per round, in ``discount()``:
+        n̄_eff_t = γ · n_eff_{t-1}
+        S̄_eff_t = γ · S_eff_{t-1}
 
-Discount γ ∈ (0, 1) shrinks old observations exponentially; γ = 1 recovers
+    observe — only the selected cell, in ``update()``:
+        n_eff_t = n̄_eff_t + 1
+        S_eff_t = S̄_eff_t + utility
+
+Discount γ ∈ (0, 1] shrinks old observations exponentially; γ = 1 recovers
 vanilla TS (no discount).
 
 Why Gaussian: utility ∈ [-ν, +1] is continuous and roughly unimodal per
